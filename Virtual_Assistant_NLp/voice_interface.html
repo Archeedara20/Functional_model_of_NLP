@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INTENT DETECTION SYSTEM - Voice Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #292f48 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+        
+        .mic-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            font-size: 3em;
+            cursor: pointer;
+            display: block;
+            margin: 30px auto;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        
+        .mic-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.6);
+        }
+        
+        .mic-button.listening {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .status {
+            text-align: center;
+            font-size: 1.2em;
+            color: #667eea;
+            margin: 20px 0;
+            min-height: 30px;
+            font-weight: 600;
+        }
+        
+        .transcript {
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            min-height: 100px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .message {
+            margin: 10px 0;
+            padding: 12px;
+            border-radius: 8px;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .user-message {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+        }
+        
+        .assistant-message {
+            background: #f3e5f5;
+            border-left: 4px solid #9c27b0;
+        }
+        
+        .label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .text {
+            color: #333;
+            font-size: 1.1em;
+        }
+        
+        .instructions {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 20px 0;
+            font-size: 0.9em;
+            color: #856404;
+        }
+        
+        .instructions strong {
+            display: block;
+            margin-bottom: 10px;
+            color: #856404;
+        }
+        
+        .instructions ol {
+            margin-left: 20px;
+        }
+        
+        .instructions li {
+            margin: 5px 0;
+        }
+        
+        .analysis {
+            background: #e8f5e9;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            font-size: 0.85em;
+        }
+        
+        .analysis-item {
+            margin: 5px 0;
+            color: #2e7d32;
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #c62828;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ Intent Detection System</h1>
+        
+        
+        <div class="instructions">
+            <strong>📋 How to Use:</strong>
+            <ol>
+                <li>Click the microphone button below</li>
+                <li>Allow microphone access when prompted</li>
+                <li>Speak your command clearly</li>
+                <li>Your speech will be sent to Python backend</li>
+            </ol>
+            <!--<p style="margin-top: 10px;">
+                <strong>Note:</strong> Works best in Google Chrome or Microsoft Edge
+            </p> -->
+        </div>
+        
+        <button class="mic-button" id="micButton" title="Click to speak">
+            🎤
+        </button>
+        
+        <div class="status" id="status">Click microphone to start</div>
+        
+        <div class="button-group">
+            <button class="btn btn-primary" onclick="startListening()">Start Listening</button>
+            <button class="btn btn-secondary" onclick="clearTranscript()">Clear</button>
+        </div>
+        
+        <div class="transcript" id="transcript">
+            <div style="text-align: center; color: #999; padding: 20px;">
+                Conversation will appear here...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let recognition;
+        let isListening = false;
+        const transcriptDiv = document.getElementById('transcript');
+        const statusDiv = document.getElementById('status');
+        const micButton = document.getElementById('micButton');
+
+        // Check browser support
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+            
+            recognition.onstart = function() {
+                isListening = true;
+                micButton.classList.add('listening');
+                statusDiv.textContent = '🎤 Listening... Speak now!';
+                statusDiv.style.color = '#f5576c';
+            };
+            
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                const confidence = event.results[0][0].confidence;
+                
+                addMessage('user', transcript);
+                statusDiv.textContent = '🔄 Processing...';
+                
+                // Send to Python backend
+                processCommand(transcript);
+            };
+            
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error:', event.error);
+                statusDiv.textContent = '❌ Error: ' + event.error;
+                statusDiv.style.color = '#c62828';
+                micButton.classList.remove('listening');
+                isListening = false;
+                
+                if (event.error === 'not-allowed') {
+                    showError('Microphone access denied. Please allow microphone access in browser settings.');
+                }
+            };
+            
+            recognition.onend = function() {
+                micButton.classList.remove('listening');
+                isListening = false;
+                if (statusDiv.textContent.includes('Listening')) {
+                    statusDiv.textContent = 'Click microphone to speak again';
+                    statusDiv.style.color = '#667eea';
+                }
+            };
+        } else {
+            showError('Speech recognition not supported in this browser. Please use Google Chrome or Microsoft Edge.');
+        }
+
+        micButton.addEventListener('click', startListening);
+
+        function startListening() {
+            if (!recognition) {
+                showError('Speech recognition not available');
+                return;
+            }
+            
+            if (isListening) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
+
+        function addMessage(type, text, analysis = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + (type === 'user' ? 'user-message' : 'assistant-message');
+            
+            const label = document.createElement('div');
+            label.className = 'label';
+            label.textContent = type === 'user' ? '👤 You:' : '🤖 Assistant:';
+            
+            const textDiv = document.createElement('div');
+            textDiv.className = 'text';
+            textDiv.textContent = text;
+            
+            messageDiv.appendChild(label);
+            messageDiv.appendChild(textDiv);
+            
+            if (analysis) {
+                const analysisDiv = document.createElement('div');
+                analysisDiv.className = 'analysis';
+                analysisDiv.innerHTML = `
+                    <div class="analysis-item"><strong>Speech Act:</strong> ${analysis.speech_act}</div>
+                    <div class="analysis-item"><strong>Intent:</strong> ${analysis.intent}</div>
+                    <div class="analysis-item"><strong>Confidence:</strong> ${analysis.confidence}</div>
+                `;
+                messageDiv.appendChild(analysisDiv);
+            }
+            
+            // Remove placeholder
+            if (transcriptDiv.querySelector('[style*="text-align: center"]')) {
+                transcriptDiv.innerHTML = '';
+            }
+            
+            transcriptDiv.appendChild(messageDiv);
+            transcriptDiv.scrollTop = transcriptDiv.scrollHeight;
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error';
+            errorDiv.textContent = '⚠️ ' + message;
+            transcriptDiv.appendChild(errorDiv);
+        }
+
+        function clearTranscript() {
+            transcriptDiv.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">Conversation cleared...</div>';
+            statusDiv.textContent = 'Click microphone to start';
+            statusDiv.style.color = '#667eea';
+        }
+
+        function processCommand(text) {
+            // Simulate NLP processing (in real implementation, this would call Python backend)
+            
+            // Mock NLP analysis
+            const analysis = {
+                speech_act: detectSpeechAct(text),
+                intent: detectIntent(text),
+                confidence: '0.90'
+            };
+            
+            // Mock response
+            const response = generateResponse(text, analysis.intent);
+            
+            // Add assistant response
+            setTimeout(() => {
+                addMessage('assistant', response, analysis);
+                statusDiv.textContent = '✅ Response complete';
+                statusDiv.style.color = '#4caf50';
+                
+                // Speak response
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(response);
+                    utterance.rate = 0.9;
+                    utterance.pitch = 1;
+                    speechSynthesis.speak(utterance);
+                }
+            }, 500);
+        }
+
+        function detectSpeechAct(text) {
+            const lower = text.toLowerCase();
+            if (lower.includes('can you') || lower.includes('could you') || lower.includes('please')) {
+                return 'REQUEST';
+            }
+            if (lower.startsWith('turn') || lower.startsWith('play') || lower.startsWith('stop')) {
+                return 'COMMAND';
+            }
+            if (lower.includes('what') || lower.includes('when') || lower.includes('how')) {
+                return 'QUESTION';
+            }
+            return 'INFORM';
+        }
+
+        function detectIntent(text) {
+            const lower = text.toLowerCase();
+            if (lower.includes('turn on')) return 'turn_on_device';
+            if (lower.includes('turn off')) return 'turn_off_device';
+            if (lower.includes('play') && lower.includes('music')) return 'play_music';
+            if (lower.includes('stop') && lower.includes('music')) return 'stop_music';
+            if (lower.includes('alarm')) return 'set_alarm';
+            if (lower.includes('weather')) return 'get_weather';
+            if (lower.includes('time')) return 'get_time';
+            if (lower.includes('volume')) return 'adjust_volume';
+            return 'unknown';
+        }
+
+        function generateResponse(text, intent) {
+            const responses = {
+                'turn_on_device': 'Turning on the device.',
+                'turn_off_device': 'Turning off the device.',
+                'play_music': 'Playing music now.',
+                'stop_music': 'Music stopped.',
+                'set_alarm': 'Alarm has been set.',
+                'get_weather': 'The weather is sunny and 25 degrees.',
+                'get_time': 'The current time is 3:45 PM.',
+                'adjust_volume': 'Volume adjusted.',
+                'unknown': 'I\'m not sure what you want me to do.'
+            };
+            return responses[intent] || responses['unknown'];
+        }
+
+        // Instructions on first load
+        window.onload = function() {
+            if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+                showError('This browser doesn\'t support speech recognition. Please use Google Chrome or Microsoft Edge.');
+            }
+        };
+    </script>
+</body>
+</html>
